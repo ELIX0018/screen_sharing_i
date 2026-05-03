@@ -554,6 +554,7 @@
             updateVideoPosition();
             updateControlBarPosition();
             updateControlBarVisibility();
+            updateFullscreenVideoClip();
         });
         
         socket.on('state-updated', (state) => {
@@ -748,6 +749,28 @@
             }
         }
         
+        function updateFullscreenVideoClip() {
+            if (!isFullscreen) {
+                fullscreenVideoPlayer.style.clipPath = 'none';
+                return;
+            }
+            
+            const rows = gridLayout.rows;
+            const cols = gridLayout.cols;
+            const row = myPosition.row;
+            const col = myPosition.col;
+            
+            const rowPercent = 100 / rows;
+            const colPercent = 100 / cols;
+            
+            const top = row * rowPercent;
+            const right = 100 - (col + 1) * colPercent;
+            const bottom = 100 - (row + 1) * rowPercent;
+            const left = col * colPercent;
+            
+            fullscreenVideoPlayer.style.clipPath = `inset(${top}% ${right}% ${bottom}% ${left}%)`;
+        }
+        
         function updateFullscreenState() {
             if (isFullscreen) {
                 fullscreenMode.classList.add('active');
@@ -768,9 +791,12 @@
                         fullscreenVideoPlayer.play().catch(() => {});
                     }
                 }
+                
+                updateFullscreenVideoClip();
             } else {
                 fullscreenMode.classList.remove('active');
                 fullscreenHint.classList.remove('show');
+                fullscreenVideoPlayer.style.clipPath = 'none';
             }
         }
         
