@@ -46,7 +46,9 @@ io.on('connection', (socket) => {
         gridPosition: { row: 0, col: 0 }
       }],
       state: {
-        image: null,
+        video: null,
+        controlBar: { position: { x: 50, y: 50 } },
+        fullscreen: false,
         mousePositions: {},
         dragState: null
       }
@@ -127,8 +129,28 @@ io.on('connection', (socket) => {
     const session = sessions.get(sessionId);
     if (!session) return;
     
-    if (stateUpdate.image !== undefined) {
-      session.state.image = stateUpdate.image;
+    if (stateUpdate.video !== undefined) {
+      if (session.state.video) {
+        session.state.video = {
+          ...session.state.video,
+          ...stateUpdate.video
+        };
+      } else {
+        session.state.video = stateUpdate.video;
+      }
+    }
+    if (stateUpdate.controlBar !== undefined) {
+      if (session.state.controlBar) {
+        session.state.controlBar = {
+          ...session.state.controlBar,
+          ...stateUpdate.controlBar
+        };
+      } else {
+        session.state.controlBar = stateUpdate.controlBar;
+      }
+    }
+    if (stateUpdate.fullscreen !== undefined) {
+      session.state.fullscreen = stateUpdate.fullscreen;
     }
     if (stateUpdate.mousePositions !== undefined) {
       session.state.mousePositions = {
@@ -180,8 +202,9 @@ io.on('connection', (socket) => {
     session.state.dragState = {
       startX: data.x,
       startY: data.y,
-      initialImageX: data.imageX,
-      initialImageY: data.imageY,
+      initialX: data.startX,
+      initialY: data.startY,
+      type: data.type || 'video',
       gridPosition: client.gridPosition
     };
     
@@ -202,12 +225,13 @@ io.on('connection', (socket) => {
     const deltaX = data.x - dragState.startX;
     const deltaY = data.y - dragState.startY;
     
-    const newImageX = dragState.initialImageX + deltaX;
-    const newImageY = dragState.initialImageY + deltaY;
+    const newX = dragState.initialX + deltaX;
+    const newY = dragState.initialY + deltaY;
     
     io.to(sessionId).emit('drag-moved', {
-      imageX: newImageX,
-      imageY: newImageY,
+      x: newX,
+      y: newY,
+      type: dragState.type,
       gridPosition: client.gridPosition
     });
   });
