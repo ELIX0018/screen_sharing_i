@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多屏互动 - 主机</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .setup-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            z-index: 1000;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .setup-panel h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .setup-panel p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .pair-code-display {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .pair-code-display.show {
+            display: block;
+        }
+        
+        .pair-code-display h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .pair-code {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px dashed #667eea;
+            display: inline-block;
+        }
+        
+        .status-info {
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .connected-devices {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .connected-devices.show {
+            display: block;
+        }
+        
+        .connected-devices h4 {
+            color: #2e7d32;
+            margin-bottom: 8px;
+        }
+        
+        .device-list {
+            list-style: none;
+        }
+        
+        .device-list li {
+            padding: 5px 0;
+            color: #333;
+            font-size: 13px;
+        }
+        
+        .main-container {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .main-container.show {
+            display: block;
+        }
+        
+        .viewport-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 4px solid rgba(255, 255, 255, 0.5);
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .image-container {
+            position: absolute;
+            width: 300px;
+            height: 200px;
+            cursor: grab;
+            z-index: 5;
+            user-select: none;
+            transition: box-shadow 0.3s ease;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .image-container:active {
+            cursor: grabbing;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+        
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            min-width: 220px;
+        }
+        
+        .info-panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .info-item {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .info-item label {
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .info-item span {
+            color: #333;
+            margin-left: 5px;
+        }
+        
+        .position-badge {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 32px;
+            font-weight: bold;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        
+        .instructions {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            text-align: center;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .instructions strong {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-panel" id="setupPanel">
+        <h1>多屏互动 - 主机</h1>
+        <p>创建一个多屏互动会话，其他设备可以通过配对码加入，共享显示区域和鼠标操作。</p>
+        <button class="btn" id="createSessionBtn">创建会话</button>
+        
+        <div class="pair-code-display" id="pairCodeDisplay">
+            <h3>请分享此配对码给其他设备：</h3>
+            <div class="pair-code" id="pairCode"></div>
+        </div>
+        
+        <div class="status-info" id="statusInfo">
+            等待创建会话...
+        </div>
+        
+        <div class="connected-devices" id="connectedDevices">
+            <h4>已连接设备：</h4>
+            <ul class="device-list" id="deviceList"></ul>
+        </div>
+    </div>
+    
+    <div class="main-container" id="mainContainer">
+        <div class="viewport-indicator"></div>
+        
+        <div class="image-container" id="imageContainer" style="display: none;">
+            <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM2NjdlZWEiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM3NjRiYTIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0idXJsKCNnKSIgcng9IjEwIi8+PHRleHQgeD0iMTUwIiB5PSI4NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+5aSr5bGG5LqU5Yqo5rCRPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMTI1IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBvcGFjaXR5PSIwLjgiPuWKoOi9veaKpeWbvueJh+aJi+WKoOi9vzwvdGV4dD48L3N2Zz4=" alt="可拖拽测试图片">
+        </div>
+        
+        <div class="info-panel" id="infoPanel" style="display: none;">
+            <h3>主机信息</h3>
+            <div class="info-item">
+                <label>配对码：</label>
+                <span id="infoPairCode"></span>
+            </div>
+            <div class="info-item">
+                <label>设备数量：</label>
+                <span id="infoDeviceCount">1</span>
+            </div>
+            <div class="info-item">
+                <label>网格布局：</label>
+                <span id="infoGridLayout">1x1</span>
+            </div>
+            <div class="info-item">
+                <label>我的位置：</label>
+                <span id="infoMyPosition">(0, 0)</span>
+            </div>
+        </div>
+        
+        <div class="position-badge" id="positionBadge">(0, 0)</div>
+    </div>
+    
+    <div class="instructions" id="instructions" style="display: none;">
+        <strong>提示：</strong>拖动图片可以跨屏移动，此屏幕显示网格中的一个区块
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        
+        let sessionId = null;
+        let pairCode = null;
+        let gridLayout = { rows: 1, cols: 1 };
+        let clients = [];
+        let myPosition = { row: 0, col: 0 };
+        
+        let imageGlobalPosition = { x: 100, y: 100 };
+        const imageWidth = 300;
+        const imageHeight = 200;
+        
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragImageStartX = 0;
+        let dragImageStartY = 0;
+        
+        const setupPanel = document.getElementById('setupPanel');
+        const mainContainer = document.getElementById('mainContainer');
+        const createSessionBtn = document.getElementById('createSessionBtn');
+        const pairCodeDisplay = document.getElementById('pairCodeDisplay');
+        const pairCodeElement = document.getElementById('pairCode');
+        const statusInfo = document.getElementById('statusInfo');
+        const connectedDevices = document.getElementById('connectedDevices');
+        const deviceList = document.getElementById('deviceList');
+        const imageContainer = document.getElementById('imageContainer');
+        const infoPanel = document.getElementById('infoPanel');
+        const instructions = document.getElementById('instructions');
+        const positionBadge = document.getElementById('positionBadge');
+        
+        createSessionBtn.addEventListener('click', () => {
+            createSessionBtn.disabled = true;
+            createSessionBtn.textContent = '创建中...';
+            
+            socket.emit('create-session', (response) => {
+                if (response.success) {
+                    sessionId = response.sessionId;
+                    pairCode = response.pairCode;
+                    
+                    pairCodeElement.textContent = pairCode;
+                    pairCodeDisplay.classList.add('show');
+                    statusInfo.textContent = '会话已创建，等待其他设备加入...';
+                    
+                    document.getElementById('infoPairCode').textContent = pairCode;
+                    
+                    setTimeout(() => {
+                        setupPanel.style.display = 'none';
+                        mainContainer.classList.add('show');
+                        infoPanel.style.display = 'block';
+                        instructions.style.display = 'block';
+                        
+                        updateImageVisibility();
+                        updateImagePosition();
+                    }, 2000);
+                } else {
+                    statusInfo.textContent = '创建会话失败，请重试';
+                    createSessionBtn.disabled = false;
+                    createSessionBtn.textContent = '创建会话';
+                }
+            });
+        });
+        
+        socket.on('session-updated', (data) => {
+            clients = data.clients;
+            gridLayout = data.gridLayout;
+            
+            const myClient = clients.find(c => c.id === socket.id);
+            if (myClient) {
+                myPosition = myClient.gridPosition;
+            }
+            
+            updateDeviceList();
+            updateInfoPanel();
+            updatePositionBadge();
+            
+            if (data.state && data.state.image) {
+                imageGlobalPosition = data.state.image.position || imageGlobalPosition;
+            }
+            
+            updateImageVisibility();
+            updateImagePosition();
+        });
+        
+        socket.on('drag-moved', (data) => {
+            if (data.gridPosition.row === myPosition.row && 
+                data.gridPosition.col === myPosition.col) {
+                return;
+            }
+            
+            imageGlobalPosition.x = data.imageX;
+            imageGlobalPosition.y = data.imageY;
+            updateImagePosition();
+            updateImageVisibility();
+        });
+        
+        socket.on('drag-started', (data) => {
+        });
+        
+        socket.on('drag-ended', () => {
+            isDragging = false;
+        });
+        
+        socket.on('session-ended', () => {
+            alert('会话已结束');
+            location.reload();
+        });
+        
+        function updateDeviceList() {
+            deviceList.innerHTML = '';
+            clients.forEach((client, index) => {
+                const li = document.createElement('li');
+                li.textContent = `${client.isHost ? '主机' : '从机'} - 位置: (${client.gridPosition.row}, ${client.gridPosition.col})`;
+                deviceList.appendChild(li);
+            });
+            
+            connectedDevices.classList.add('show');
+        }
+        
+        function updateInfoPanel() {
+            document.getElementById('infoGridLayout').textContent = `${gridLayout.rows}x${gridLayout.cols}`;
+            document.getElementById('infoDeviceCount').textContent = clients.length;
+            document.getElementById('infoMyPosition').textContent = `(${myPosition.row}, ${myPosition.col})`;
+        }
+        
+        function updatePositionBadge() {
+            positionBadge.textContent = `(${myPosition.row}, ${myPosition.col})`;
+        }
+        
+        function getVirtualCanvasSize() {
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            
+            return {
+                width: screenWidth * gridLayout.cols,
+                height: screenHeight * gridLayout.rows,
+                cellWidth: screenWidth,
+                cellHeight: screenHeight
+            };
+        }
+        
+        function getMyCellBounds() {
+            const canvas = getVirtualCanvasSize();
+            return {
+                left: myPosition.col * canvas.cellWidth,
+                top: myPosition.row * canvas.cellHeight,
+                right: (myPosition.col + 1) * canvas.cellWidth,
+                bottom: (myPosition.row + 1) * canvas.cellHeight,
+                width: canvas.cellWidth,
+                height: canvas.cellHeight
+            };
+        }
+        
+        function updateImageVisibility() {
+            const cellBounds = getMyCellBounds();
+            
+            const imageRight = imageGlobalPosition.x + imageWidth;
+            const imageBottom = imageGlobalPosition.y + imageHeight;
+            
+            const horizontalOverlap = imageGlobalPosition.x < cellBounds.right && 
+                                      imageRight > cellBounds.left;
+            const verticalOverlap = imageGlobalPosition.y < cellBounds.bottom && 
+                                    imageBottom > cellBounds.top;
+            
+            if (horizontalOverlap && verticalOverlap) {
+                imageContainer.style.display = 'block';
+            } else {
+                imageContainer.style.display = 'none';
+            }
+        }
+        
+        function updateImagePosition() {
+            const cellBounds = getMyCellBounds();
+            
+            const localX = imageGlobalPosition.x - cellBounds.left;
+            const localY = imageGlobalPosition.y - cellBounds.top;
+            
+            imageContainer.style.left = localX + 'px';
+            imageContainer.style.top = localY + 'px';
+        }
+        
+        function globalToLocal(globalX, globalY) {
+            const cellBounds = getMyCellBounds();
+            return {
+                x: globalX - cellBounds.left,
+                y: globalY - cellBounds.top
+            };
+        }
+        
+        function localToGlobal(localX, localY) {
+            const cellBounds = getMyCellBounds();
+            return {
+                x: localX + cellBounds.left,
+                y: localY + cellBounds.top
+            };
+        }
+        
+        function handleMouseMove(e) {
+            if (isDragging) {
+                const deltaX = e.clientX - dragStartX;
+                const deltaY = e.clientY - dragStartY;
+                
+                imageGlobalPosition.x = dragImageStartX + deltaX;
+                imageGlobalPosition.y = dragImageStartY + deltaY;
+                
+                updateImagePosition();
+                updateImageVisibility();
+                
+                socket.emit('drag-move', { 
+                    x: e.clientX, 
+                    y: e.clientY 
+                });
+            }
+        }
+        
+        imageContainer.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            dragImageStartX = imageGlobalPosition.x;
+            dragImageStartY = imageGlobalPosition.y;
+            
+            socket.emit('drag-start', {
+                x: e.clientX,
+                y: e.clientY,
+                imageX: imageGlobalPosition.x,
+                imageY: imageGlobalPosition.y
+            });
+        });
+        
+        document.addEventListener('mousemove', handleMouseMove);
+        
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                socket.emit('drag-end');
+                
+                socket.emit('update-state', {
+                    image: { position: imageGlobalPosition }
+                });
+            }
+        });
+        
+        window.addEventListener('resize', () => {
+            updateImagePosition();
+            updateImageVisibility();
+        });
+    </script>
+</body>
+</html>

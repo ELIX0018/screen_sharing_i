@@ -1,0 +1,56 @@
+# 前端 - Node.js / Vue.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# 构建输出
+dist/
+build/
+
+# 系统文件
+.DS_Store
+
+# 后端 - Python
+# 虚拟环境
+backend/venv/
+venv/
+.env/
+.venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 本地数据库
+backend/instance/*.db
+*.db
+*.sqlite3
+
+# IDE 和编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 日志文件
+*.log
+logs/
+
+# 测试覆盖率
+.coverage
+htmlcov/
+.pytest_cache/
+
+# 打包文件
+*.egg-info/
+dist/
+build/
+*.egg

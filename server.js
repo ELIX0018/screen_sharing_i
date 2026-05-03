@@ -1,0 +1,273 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const { v4: uuidv4 } = require('uuid');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.use(express.static('public'));
+
+const sessions = new Map();
+const socketToSession = new Map();
+
+function generatePairCode() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+function calculateGridLayout(totalDevices) {
+  const rows = Math.ceil(Math.sqrt(totalDevices));
+  const cols = Math.ceil(totalDevices / rows);
+  return { rows, cols };
+}
+
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+
+  socket.on('create-session', (callback) => {
+    const pairCode = generatePairCode();
+    const sessionId = uuidv4();
+    
+    const session = {
+      id: sessionId,
+      pairCode: pairCode,
+      hostSocketId: socket.id,
+      clients: [{
+        id: socket.id,
+        isHost: true,
+        gridPosition: { row: 0, col: 0 }
+      }],
+      state: {
+        image: null,
+        mousePositions: {},
+        dragState: null
+      }
+    };
+    
+    sessions.set(sessionId, session);
+    socketToSession.set(socket.id, sessionId);
+    
+    socket.join(sessionId);
+    
+    console.log(`Session created: ${sessionId}, Pair Code: ${pairCode}`);
+    
+    callback({
+      success: true,
+      sessionId: sessionId,
+      pairCode: pairCode
+    });
+  });
+
+  socket.on('join-session', (pairCode, callback) => {
+    let foundSession = null;
+    
+    for (const [sessionId, session] of sessions) {
+      if (session.pairCode.toUpperCase() === pairCode.toUpperCase()) {
+        foundSession = session;
+        break;
+      }
+    }
+    
+    if (!foundSession) {
+      callback({
+        success: false,
+        error: '配对码无效，请检查后重试'
+      });
+      return;
+    }
+    
+    const totalDevices = foundSession.clients.length + 1;
+    const layout = calculateGridLayout(totalDevices);
+    
+    const clientIndex = foundSession.clients.length;
+    const row = Math.floor(clientIndex / layout.cols);
+    const col = clientIndex % layout.cols;
+    
+    const newClient = {
+      id: socket.id,
+      isHost: false,
+      gridPosition: { row, col }
+    };
+    
+    foundSession.clients.push(newClient);
+    socketToSession.set(socket.id, foundSession.id);
+    
+    socket.join(foundSession.id);
+    
+    io.to(foundSession.id).emit('session-updated', {
+      clients: foundSession.clients,
+      gridLayout: layout,
+      state: foundSession.state
+    });
+    
+    console.log(`Client ${socket.id} joined session ${foundSession.id} at position (${row}, ${col})`);
+    
+    callback({
+      success: true,
+      sessionId: foundSession.id,
+      gridPosition: { row, col },
+      gridLayout: layout,
+      clients: foundSession.clients,
+      state: foundSession.state
+    });
+  });
+
+  socket.on('update-state', (stateUpdate) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    if (stateUpdate.image !== undefined) {
+      session.state.image = stateUpdate.image;
+    }
+    if (stateUpdate.mousePositions !== undefined) {
+      session.state.mousePositions = {
+        ...session.state.mousePositions,
+        ...stateUpdate.mousePositions
+      };
+    }
+    if (stateUpdate.dragState !== undefined) {
+      session.state.dragState = stateUpdate.dragState;
+    }
+    
+    io.to(sessionId).emit('state-updated', session.state);
+  });
+
+  socket.on('mouse-move', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    const client = session.clients.find(c => c.id === socket.id);
+    if (!client) return;
+    
+    session.state.mousePositions[socket.id] = {
+      x: data.x,
+      y: data.y,
+      gridPosition: client.gridPosition
+    };
+    
+    io.to(sessionId).emit('mouse-moved', {
+      clientId: socket.id,
+      x: data.x,
+      y: data.y,
+      gridPosition: client.gridPosition
+    });
+  });
+
+  socket.on('drag-start', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    const client = session.clients.find(c => c.id === socket.id);
+    if (!client) return;
+    
+    session.state.dragState = {
+      startX: data.x,
+      startY: data.y,
+      initialImageX: data.imageX,
+      initialImageY: data.imageY,
+      gridPosition: client.gridPosition
+    };
+    
+    io.to(sessionId).emit('drag-started', session.state.dragState);
+  });
+
+  socket.on('drag-move', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session || !session.state.dragState) return;
+    
+    const client = session.clients.find(c => c.id === socket.id);
+    if (!client) return;
+    
+    const dragState = session.state.dragState;
+    const deltaX = data.x - dragState.startX;
+    const deltaY = data.y - dragState.startY;
+    
+    const newImageX = dragState.initialImageX + deltaX;
+    const newImageY = dragState.initialImageY + deltaY;
+    
+    io.to(sessionId).emit('drag-moved', {
+      imageX: newImageX,
+      imageY: newImageY,
+      gridPosition: client.gridPosition
+    });
+  });
+
+  socket.on('drag-end', () => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    session.state.dragState = null;
+    
+    io.to(sessionId).emit('drag-ended');
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+    
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    if (session.hostSocketId === socket.id) {
+      io.to(sessionId).emit('session-ended');
+      sessions.delete(sessionId);
+      session.clients.forEach(client => {
+        socketToSession.delete(client.id);
+      });
+      console.log(`Session ${sessionId} ended (host disconnected)`);
+    } else {
+      session.clients = session.clients.filter(c => c.id !== socket.id);
+      delete session.state.mousePositions[socket.id];
+      
+      const totalDevices = session.clients.length;
+      const layout = calculateGridLayout(totalDevices);
+      
+      session.clients.forEach((client, index) => {
+        const row = Math.floor(index / layout.cols);
+        const col = index % layout.cols;
+        client.gridPosition = { row, col };
+      });
+      
+      io.to(sessionId).emit('session-updated', {
+        clients: session.clients,
+        gridLayout: layout,
+        state: session.state
+      });
+      
+      console.log(`Client ${socket.id} left session ${sessionId}`);
+    }
+    
+    socketToSession.delete(socket.id);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`多屏互动服务器运行在 http://localhost:${PORT}`);
+  console.log(`主机页面: http://localhost:${PORT}/host.html`);
+  console.log(`从机页面: http://localhost:${PORT}/client.html`);
+});
