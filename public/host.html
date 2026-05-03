@@ -1471,14 +1471,27 @@
         clearCanvasBtn.addEventListener('click', clearCanvas);
         floatingClearBtn.addEventListener('click', clearCanvas);
         
+        function broadcastToolSettings() {
+            socket.emit('update-state', {
+                drawing: {
+                    toolSettings: {
+                        color: drawingColor,
+                        size: drawingSize
+                    }
+                }
+            });
+        }
+        
         colorPicker.addEventListener('input', (e) => {
             drawingColor = e.target.value;
             floatingColorPicker.value = drawingColor;
+            broadcastToolSettings();
         });
         
         floatingColorPicker.addEventListener('input', (e) => {
             drawingColor = e.target.value;
             colorPicker.value = drawingColor;
+            broadcastToolSettings();
         });
         
         sizeSlider.addEventListener('input', (e) => {
@@ -1486,6 +1499,7 @@
             sizeValue.textContent = drawingSize + 'px';
             floatingSizeSlider.value = drawingSize;
             floatingSizeValue.textContent = drawingSize + 'px';
+            broadcastToolSettings();
         });
         
         floatingSizeSlider.addEventListener('input', (e) => {
@@ -1493,6 +1507,7 @@
             floatingSizeValue.textContent = drawingSize + 'px';
             sizeSlider.value = drawingSize;
             sizeValue.textContent = drawingSize + 'px';
+            broadcastToolSettings();
         });
         
         floatingFullscreenBtn.addEventListener('click', () => {

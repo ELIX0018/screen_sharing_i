@@ -541,6 +541,10 @@
             width: 80px;
         }
         
+        .client-tool-hidden {
+            display: none !important;
+        }
+        
         .fullscreen-drawing {
             position: fixed;
             top: 0;
@@ -653,11 +657,11 @@
                     <button class="btn-small btn-draw" id="drawBtn" style="width: 100%;">画图</button>
                 </div>
                 <div class="drawing-toolbar" id="drawingToolbar">
-                    <div class="tool-row">
+                    <div class="tool-row client-tool-hidden">
                         <label style="font-size: 13px; color: #666;">颜色:</label>
                         <input type="color" id="colorPicker" class="color-picker" value="#000000">
                     </div>
-                    <div class="tool-row">
+                    <div class="tool-row client-tool-hidden">
                         <label style="font-size: 13px; color: #666;">粗细:</label>
                         <div class="size-picker">
                             <input type="range" id="sizeSlider" class="size-slider" min="1" max="50" value="5">
@@ -665,7 +669,7 @@
                         </div>
                     </div>
                     <div class="input-row">
-                        <button class="btn-small btn-clear" id="clearCanvasBtn" style="flex: 1;">清空画布</button>
+                        <button class="btn-small btn-clear client-tool-hidden" id="clearCanvasBtn" style="flex: 1;">清空画布</button>
                         <button class="btn-small btn-exit-draw" id="exitDrawBtn" style="flex: 1;">退出画图</button>
                     </div>
                 </div>
@@ -696,13 +700,13 @@
     <div class="floating-toolbar" id="floatingToolbar">
         <div class="floating-toolbar-content">
             <span style="font-weight: bold; color: #666;">画图模式</span>
-            <input type="color" id="floatingColorPicker" class="color-picker floating-color-picker" value="#000000">
-            <div class="floating-size-picker">
+            <input type="color" id="floatingColorPicker" class="color-picker floating-color-picker client-tool-hidden" value="#000000">
+            <div class="floating-size-picker client-tool-hidden">
                 <span style="font-size: 13px; color: #666;">粗细:</span>
                 <input type="range" id="floatingSizeSlider" class="size-slider floating-size-slider" min="1" max="50" value="5">
                 <span class="size-value" id="floatingSizeValue">5px</span>
             </div>
-            <button class="btn-small btn-clear" id="floatingClearBtn">清空</button>
+            <button class="btn-small btn-clear client-tool-hidden" id="floatingClearBtn">清空</button>
             <button class="btn-small btn-fullscreen" id="floatingFullscreenBtn">全屏</button>
             <button class="btn-small btn-exit-draw" id="floatingExitBtn">退出</button>
         </div>
