@@ -811,6 +811,10 @@
             updateControlBarPosition();
             updateControlBarVisibility();
             updateFullscreenVideoClip();
+            
+            if (isFullscreenDrawing) {
+                updateFullscreenDrawingPosition();
+            }
         });
         
         socket.on('state-updated', (state) => {
@@ -1276,29 +1280,38 @@
                 fullscreenDrawingCtx.lineJoin = 'round';
             }
             
-            updateFullscreenDrawingClip();
+            updateFullscreenDrawingPosition();
         }
         
-        function updateFullscreenDrawingClip() {
+        function updateFullscreenDrawingPosition() {
             if (!isFullscreenDrawing) {
-                fullscreenDrawingCanvas.style.clipPath = 'none';
+                fullscreenDrawingCanvas.style.left = '0px';
+                fullscreenDrawingCanvas.style.top = '0px';
                 return;
             }
             
-            const rows = gridLayout.rows;
-            const cols = gridLayout.cols;
-            const row = myPosition.row;
-            const col = myPosition.col;
+            const virtualCanvas = getVirtualCanvasSize();
+            const offsetX = -myPosition.col * virtualCanvas.cellWidth;
+            const offsetY = -myPosition.row * virtualCanvas.cellHeight;
             
-            const rowPercent = 100 / rows;
-            const colPercent = 100 / cols;
-            
-            const top = row * rowPercent;
-            const right = 100 - (col + 1) * colPercent;
-            const bottom = 100 - (row + 1) * rowPercent;
-            const left = col * colPercent;
-            
-            fullscreenDrawingCanvas.style.clipPath = `inset(${top}% ${right}% ${bottom}% ${left}%)`;
+            fullscreenDrawingCanvas.style.left = offsetX + 'px';
+            fullscreenDrawingCanvas.style.top = offsetY + 'px';
+        }
+        
+        function getGlobalDrawPosition(clientX, clientY) {
+            if (isFullscreenDrawing) {
+                const virtualCanvas = getVirtualCanvasSize();
+                return {
+                    x: myPosition.col * virtualCanvas.cellWidth + clientX,
+                    y: myPosition.row * virtualCanvas.cellHeight + clientY
+                };
+            } else {
+                const cellBounds = getMyCellBounds();
+                return {
+                    x: cellBounds.left + clientX,
+                    y: cellBounds.top + clientY
+                };
+            }
         }
         
         function enterDrawingMode() {
@@ -1346,14 +1359,6 @@
             }
             
             socket.emit('clear-canvas');
-        }
-        
-        function getGlobalDrawPosition(clientX, clientY) {
-            const cellBounds = getMyCellBounds();
-            return {
-                x: cellBounds.left + clientX,
-                y: cellBounds.top + clientY
-            };
         }
         
         function getLocalDrawPosition(globalX, globalY, gridPos) {
