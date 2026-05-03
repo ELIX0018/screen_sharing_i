@@ -373,6 +373,188 @@
         .fullscreen-hint.show {
             opacity: 1;
         }
+        
+        .drawing-toolbar {
+            display: none;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            margin-top: 10px;
+        }
+        
+        .drawing-toolbar.show {
+            display: block;
+        }
+        
+        .tool-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .color-picker {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            background: transparent;
+        }
+        
+        .color-picker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        
+        .color-picker::-webkit-color-swatch {
+            border: 2px solid #ddd;
+            border-radius: 50%;
+        }
+        
+        .size-picker {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .size-slider {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #ddd;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        .size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .size-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .drawing-canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 5;
+            display: none;
+        }
+        
+        .drawing-canvas-container.show {
+            display: block;
+        }
+        
+        .drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: crosshair;
+        }
+        
+        .floating-toolbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.15);
+            display: none;
+        }
+        
+        .floating-toolbar.show {
+            display: block;
+        }
+        
+        .floating-toolbar-content {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 15px 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .floating-toolbar .btn-small {
+            padding: 8px 16px;
+        }
+        
+        .floating-color-picker {
+            width: 35px;
+            height: 35px;
+        }
+        
+        .floating-size-picker {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .floating-size-slider {
+            width: 80px;
+        }
+        
+        .fullscreen-drawing {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #fff;
+            z-index: 999;
+            display: none;
+        }
+        
+        .fullscreen-drawing.active {
+            display: block;
+        }
+        
+        .fullscreen-drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .btn-draw {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-draw:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn-clear {
+            background: #ff9800;
+        }
+        
+        .btn-clear:hover {
+            background: #f57c00;
+        }
+        
+        .btn-exit-draw {
+            background: #9e9e9e;
+        }
+        
+        .btn-exit-draw:hover {
+            background: #757575;
+        }
     </style>
 </head>
 <body>
@@ -413,6 +595,26 @@
                 <div class="input-row">
                     <button class="btn-small btn-fullscreen" id="fullscreenBtn" style="width: 100%;">全屏播放</button>
                 </div>
+                <div class="input-row">
+                    <button class="btn-small btn-draw" id="drawBtn" style="width: 100%;">画图</button>
+                </div>
+                <div class="drawing-toolbar" id="drawingToolbar">
+                    <div class="tool-row">
+                        <label style="font-size: 13px; color: #666;">颜色:</label>
+                        <input type="color" id="colorPicker" class="color-picker" value="#000000">
+                    </div>
+                    <div class="tool-row">
+                        <label style="font-size: 13px; color: #666;">粗细:</label>
+                        <div class="size-picker">
+                            <input type="range" id="sizeSlider" class="size-slider" min="1" max="50" value="5">
+                            <span class="size-value" id="sizeValue">5px</span>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <button class="btn-small btn-clear" id="clearCanvasBtn" style="flex: 1;">清空画布</button>
+                        <button class="btn-small btn-exit-draw" id="exitDrawBtn" style="flex: 1;">退出画图</button>
+                    </div>
+                </div>
             </div>
         </div>
         
@@ -428,12 +630,35 @@
     </div>
     
     <div class="fullscreen-mode" id="fullscreenMode">
-        <div class="fullscreen-video" id="fullscreenVideo">
-            <video id="fullscreenVideoPlayer" playsinline webkit-playsinline></video>
+            <div class="fullscreen-video" id="fullscreenVideo">
+                <video id="fullscreenVideoPlayer" playsinline webkit-playsinline></video>
+            </div>
         </div>
-    </div>
-    
-    <div class="fullscreen-hint" id="fullscreenHint">双击退出全屏</div>
+        
+        <div class="drawing-canvas-container" id="drawingCanvasContainer">
+            <canvas class="drawing-canvas" id="drawingCanvas"></canvas>
+        </div>
+        
+        <div class="floating-toolbar" id="floatingToolbar">
+            <div class="floating-toolbar-content">
+                <span style="font-weight: bold; color: #666;">画图模式</span>
+                <input type="color" id="floatingColorPicker" class="color-picker floating-color-picker" value="#000000">
+                <div class="floating-size-picker">
+                    <span style="font-size: 13px; color: #666;">粗细:</span>
+                    <input type="range" id="floatingSizeSlider" class="size-slider floating-size-slider" min="1" max="50" value="5">
+                    <span class="size-value" id="floatingSizeValue">5px</span>
+                </div>
+                <button class="btn-small btn-clear" id="floatingClearBtn">清空</button>
+                <button class="btn-small btn-fullscreen" id="floatingFullscreenBtn">全屏</button>
+                <button class="btn-small btn-exit-draw" id="floatingExitBtn">退出</button>
+            </div>
+        </div>
+        
+        <div class="fullscreen-drawing" id="fullscreenDrawing">
+            <canvas class="fullscreen-drawing-canvas" id="fullscreenDrawingCanvas"></canvas>
+        </div>
+        
+        <div class="fullscreen-hint" id="fullscreenHint">双击退出全屏</div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
@@ -463,6 +688,14 @@
         let isFullscreen = false;
         let isVideoPlaying = false;
         
+        let isDrawingMode = false;
+        let isDrawing = false;
+        let drawingColor = '#000000';
+        let drawingSize = 5;
+        let lastDrawX = 0;
+        let lastDrawY = 0;
+        let isFullscreenDrawing = false;
+        
         const setupPanel = document.getElementById('setupPanel');
         const mainContainer = document.getElementById('mainContainer');
         const createSessionBtn = document.getElementById('createSessionBtn');
@@ -484,6 +717,29 @@
         const playPauseBtn = document.getElementById('playPauseBtn');
         const progressBar = document.getElementById('progressBar');
         const progressFill = document.getElementById('progressFill');
+        
+        const drawBtn = document.getElementById('drawBtn');
+        const drawingToolbar = document.getElementById('drawingToolbar');
+        const colorPicker = document.getElementById('colorPicker');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+        const exitDrawBtn = document.getElementById('exitDrawBtn');
+        const drawingCanvasContainer = document.getElementById('drawingCanvasContainer');
+        const drawingCanvas = document.getElementById('drawingCanvas');
+        const drawingCtx = drawingCanvas ? drawingCanvas.getContext('2d') : null;
+        
+        const floatingToolbar = document.getElementById('floatingToolbar');
+        const floatingColorPicker = document.getElementById('floatingColorPicker');
+        const floatingSizeSlider = document.getElementById('floatingSizeSlider');
+        const floatingSizeValue = document.getElementById('floatingSizeValue');
+        const floatingClearBtn = document.getElementById('floatingClearBtn');
+        const floatingFullscreenBtn = document.getElementById('floatingFullscreenBtn');
+        const floatingExitBtn = document.getElementById('floatingExitBtn');
+        
+        const fullscreenDrawing = document.getElementById('fullscreenDrawing');
+        const fullscreenDrawingCanvas = document.getElementById('fullscreenDrawingCanvas');
+        const fullscreenDrawingCtx = fullscreenDrawingCanvas ? fullscreenDrawingCanvas.getContext('2d') : null;
         
         createSessionBtn.addEventListener('click', () => {
             createSessionBtn.disabled = true;
@@ -995,11 +1251,400 @@
             }
         });
         
+        function initDrawingCanvas() {
+            const virtualCanvas = getVirtualCanvasSize();
+            drawingCanvas.width = virtualCanvas.width;
+            drawingCanvas.height = virtualCanvas.height;
+            drawingCanvas.style.width = virtualCanvas.width + 'px';
+            drawingCanvas.style.height = virtualCanvas.height + 'px';
+            
+            if (drawingCtx) {
+                drawingCtx.lineCap = 'round';
+                drawingCtx.lineJoin = 'round';
+            }
+        }
+        
+        function initFullscreenDrawingCanvas() {
+            const virtualCanvas = getVirtualCanvasSize();
+            fullscreenDrawingCanvas.width = virtualCanvas.width;
+            fullscreenDrawingCanvas.height = virtualCanvas.height;
+            fullscreenDrawingCanvas.style.width = virtualCanvas.width + 'px';
+            fullscreenDrawingCanvas.style.height = virtualCanvas.height + 'px';
+            
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.lineCap = 'round';
+                fullscreenDrawingCtx.lineJoin = 'round';
+            }
+            
+            updateFullscreenDrawingClip();
+        }
+        
+        function updateFullscreenDrawingClip() {
+            if (!isFullscreenDrawing) {
+                fullscreenDrawingCanvas.style.clipPath = 'none';
+                return;
+            }
+            
+            const rows = gridLayout.rows;
+            const cols = gridLayout.cols;
+            const row = myPosition.row;
+            const col = myPosition.col;
+            
+            const rowPercent = 100 / rows;
+            const colPercent = 100 / cols;
+            
+            const top = row * rowPercent;
+            const right = 100 - (col + 1) * colPercent;
+            const bottom = 100 - (row + 1) * rowPercent;
+            const left = col * colPercent;
+            
+            fullscreenDrawingCanvas.style.clipPath = `inset(${top}% ${right}% ${bottom}% ${left}%)`;
+        }
+        
+        function enterDrawingMode() {
+            isDrawingMode = true;
+            drawingToolbar.classList.add('show');
+            drawingCanvasContainer.classList.add('show');
+            floatingToolbar.classList.add('show');
+            
+            initDrawingCanvas();
+            
+            controlBar.style.zIndex = '1001';
+            
+            socket.emit('update-state', {
+                drawing: {
+                    isActive: true
+                }
+            });
+        }
+        
+        function exitDrawingMode() {
+            isDrawingMode = false;
+            isDrawing = false;
+            drawingToolbar.classList.remove('show');
+            drawingCanvasContainer.classList.remove('show');
+            floatingToolbar.classList.remove('show');
+            
+            if (isFullscreenDrawing) {
+                isFullscreenDrawing = false;
+                fullscreenDrawing.classList.remove('active');
+            }
+            
+            socket.emit('update-state', {
+                drawing: {
+                    isActive: false
+                }
+            });
+        }
+        
+        function clearCanvas() {
+            if (drawingCtx) {
+                drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+            }
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.clearRect(0, 0, fullscreenDrawingCanvas.width, fullscreenDrawingCanvas.height);
+            }
+            
+            socket.emit('clear-canvas');
+        }
+        
+        function getGlobalDrawPosition(clientX, clientY) {
+            const cellBounds = getMyCellBounds();
+            return {
+                x: cellBounds.left + clientX,
+                y: cellBounds.top + clientY
+            };
+        }
+        
+        function getLocalDrawPosition(globalX, globalY, gridPos) {
+            const canvas = getVirtualCanvasSize();
+            const cellLeft = gridPos.col * canvas.cellWidth;
+            const cellTop = gridPos.row * canvas.cellHeight;
+            
+            return {
+                x: globalX - cellLeft,
+                y: globalY - cellTop
+            };
+        }
+        
+        function startDrawing(e, color, size) {
+            isDrawing = true;
+            
+            const pos = getGlobalDrawPosition(e.clientX, e.clientY);
+            lastDrawX = pos.x;
+            lastDrawY = pos.y;
+            
+            if (drawingCtx) {
+                drawingCtx.beginPath();
+                drawingCtx.strokeStyle = color;
+                drawingCtx.lineWidth = size;
+                drawingCtx.moveTo(pos.x, pos.y);
+            }
+            
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.beginPath();
+                fullscreenDrawingCtx.strokeStyle = color;
+                fullscreenDrawingCtx.lineWidth = size;
+                fullscreenDrawingCtx.moveTo(pos.x, pos.y);
+            }
+            
+            socket.emit('draw-start', {
+                x: pos.x,
+                y: pos.y,
+                color: color,
+                size: size
+            });
+        }
+        
+        function continueDrawing(e) {
+            if (!isDrawing) return;
+            
+            const pos = getGlobalDrawPosition(e.clientX, e.clientY);
+            
+            if (drawingCtx) {
+                drawingCtx.beginPath();
+                drawingCtx.moveTo(lastDrawX, lastDrawY);
+                drawingCtx.lineTo(pos.x, pos.y);
+                drawingCtx.stroke();
+            }
+            
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.beginPath();
+                fullscreenDrawingCtx.moveTo(lastDrawX, lastDrawY);
+                fullscreenDrawingCtx.lineTo(pos.x, pos.y);
+                fullscreenDrawingCtx.stroke();
+            }
+            
+            lastDrawX = pos.x;
+            lastDrawY = pos.y;
+            
+            socket.emit('draw-move', {
+                x: pos.x,
+                y: pos.y
+            });
+        }
+        
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                
+                const canvasData = drawingCanvas.toDataURL();
+                socket.emit('canvas-update', {
+                    canvasData: canvasData
+                });
+            }
+        }
+        
+        function loadCanvasFromData(canvasData) {
+            if (!canvasData) return;
+            
+            const img = new Image();
+            img.onload = () => {
+                if (drawingCtx) {
+                    drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+                    drawingCtx.drawImage(img, 0, 0);
+                }
+                if (fullscreenDrawingCtx) {
+                    fullscreenDrawingCtx.clearRect(0, 0, fullscreenDrawingCanvas.width, fullscreenDrawingCanvas.height);
+                    fullscreenDrawingCtx.drawImage(img, 0, 0);
+                }
+            };
+            img.src = canvasData;
+        }
+        
+        drawBtn.addEventListener('click', () => {
+            if (isDrawingMode) {
+                exitDrawingMode();
+            } else {
+                enterDrawingMode();
+            }
+        });
+        
+        exitDrawBtn.addEventListener('click', exitDrawingMode);
+        floatingExitBtn.addEventListener('click', exitDrawingMode);
+        
+        clearCanvasBtn.addEventListener('click', clearCanvas);
+        floatingClearBtn.addEventListener('click', clearCanvas);
+        
+        colorPicker.addEventListener('input', (e) => {
+            drawingColor = e.target.value;
+            floatingColorPicker.value = drawingColor;
+        });
+        
+        floatingColorPicker.addEventListener('input', (e) => {
+            drawingColor = e.target.value;
+            colorPicker.value = drawingColor;
+        });
+        
+        sizeSlider.addEventListener('input', (e) => {
+            drawingSize = parseInt(e.target.value);
+            sizeValue.textContent = drawingSize + 'px';
+            floatingSizeSlider.value = drawingSize;
+            floatingSizeValue.textContent = drawingSize + 'px';
+        });
+        
+        floatingSizeSlider.addEventListener('input', (e) => {
+            drawingSize = parseInt(e.target.value);
+            floatingSizeValue.textContent = drawingSize + 'px';
+            sizeSlider.value = drawingSize;
+            sizeValue.textContent = drawingSize + 'px';
+        });
+        
+        floatingFullscreenBtn.addEventListener('click', () => {
+            if (!isDrawingMode) return;
+            
+            isFullscreenDrawing = !isFullscreenDrawing;
+            
+            if (isFullscreenDrawing) {
+                fullscreenDrawing.classList.add('active');
+                initFullscreenDrawingCanvas();
+                
+                if (drawingCanvas && drawingCanvas.toDataURL() !== drawingCanvas.toDataURL('image/png', 0)) {
+                    loadCanvasFromData(drawingCanvas.toDataURL());
+                }
+            } else {
+                fullscreenDrawing.classList.remove('active');
+            }
+        });
+        
+        drawingCanvas.addEventListener('mousedown', (e) => {
+            startDrawing(e, drawingColor, drawingSize);
+        });
+        
+        drawingCanvas.addEventListener('mousemove', continueDrawing);
+        
+        drawingCanvas.addEventListener('mouseup', stopDrawing);
+        
+        drawingCanvas.addEventListener('mouseleave', stopDrawing);
+        
+        fullscreenDrawingCanvas.addEventListener('mousedown', (e) => {
+            startDrawing(e, drawingColor, drawingSize);
+        });
+        
+        fullscreenDrawingCanvas.addEventListener('mousemove', continueDrawing);
+        
+        fullscreenDrawingCanvas.addEventListener('mouseup', stopDrawing);
+        
+        fullscreenDrawingCanvas.addEventListener('mouseleave', stopDrawing);
+        
+        fullscreenDrawing.addEventListener('dblclick', () => {
+            if (isFullscreenDrawing) {
+                isFullscreenDrawing = false;
+                fullscreenDrawing.classList.remove('active');
+            }
+        });
+        
+        socket.on('draw-started', (data) => {
+            if (data.gridPosition.row === myPosition.row && 
+                data.gridPosition.col === myPosition.col) {
+                return;
+            }
+            
+            const localPos = getLocalDrawPosition(data.x, data.y, data.gridPosition);
+            
+            if (drawingCtx) {
+                drawingCtx.beginPath();
+                drawingCtx.strokeStyle = data.color;
+                drawingCtx.lineWidth = data.size;
+                drawingCtx.moveTo(data.x, data.y);
+            }
+            
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.beginPath();
+                fullscreenDrawingCtx.strokeStyle = data.color;
+                fullscreenDrawingCtx.lineWidth = data.size;
+                fullscreenDrawingCtx.moveTo(data.x, data.y);
+            }
+            
+            lastDrawX = data.x;
+            lastDrawY = data.y;
+        });
+        
+        socket.on('draw-moved', (data) => {
+            if (data.gridPosition.row === myPosition.row && 
+                data.gridPosition.col === myPosition.col) {
+                return;
+            }
+            
+            if (drawingCtx) {
+                drawingCtx.beginPath();
+                drawingCtx.moveTo(lastDrawX, lastDrawY);
+                drawingCtx.lineTo(data.x, data.y);
+                drawingCtx.stroke();
+            }
+            
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.beginPath();
+                fullscreenDrawingCtx.moveTo(lastDrawX, lastDrawY);
+                fullscreenDrawingCtx.lineTo(data.x, data.y);
+                fullscreenDrawingCtx.stroke();
+            }
+            
+            lastDrawX = data.x;
+            lastDrawY = data.y;
+        });
+        
+        socket.on('draw-ended', () => {
+        });
+        
+        socket.on('canvas-updated', (data) => {
+            if (data.canvasData) {
+                loadCanvasFromData(data.canvasData);
+            }
+        });
+        
+        socket.on('canvas-cleared', () => {
+            if (drawingCtx) {
+                drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+            }
+            if (fullscreenDrawingCtx) {
+                fullscreenDrawingCtx.clearRect(0, 0, fullscreenDrawingCanvas.width, fullscreenDrawingCanvas.height);
+            }
+        });
+        
+        socket.on('state-updated', (state) => {
+            if (state.drawing) {
+                if (state.drawing.isActive !== undefined && !isDrawingMode) {
+                    if (state.drawing.isActive) {
+                        enterDrawingMode();
+                    }
+                }
+                if (state.drawing.canvasData) {
+                    loadCanvasFromData(state.drawing.canvasData);
+                }
+                if (state.drawing.toolSettings) {
+                    if (state.drawing.toolSettings.color) {
+                        drawingColor = state.drawing.toolSettings.color;
+                        colorPicker.value = drawingColor;
+                        floatingColorPicker.value = drawingColor;
+                    }
+                    if (state.drawing.toolSettings.size) {
+                        drawingSize = state.drawing.toolSettings.size;
+                        sizeSlider.value = drawingSize;
+                        sizeValue.textContent = drawingSize + 'px';
+                        floatingSizeSlider.value = drawingSize;
+                        floatingSizeValue.textContent = drawingSize + 'px';
+                    }
+                }
+            }
+        });
+        
         window.addEventListener('resize', () => {
             updateVideoPosition();
             updateVideoVisibility();
             updateControlBarPosition();
             updateControlBarVisibility();
+            
+            if (isDrawingMode) {
+                const savedData = drawingCanvas.toDataURL();
+                initDrawingCanvas();
+                loadCanvasFromData(savedData);
+                
+                if (isFullscreenDrawing) {
+                    initFullscreenDrawingCanvas();
+                    loadCanvasFromData(savedData);
+                }
+            }
         });
     </script>
 </body>

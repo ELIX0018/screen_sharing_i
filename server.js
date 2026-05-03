@@ -50,7 +50,15 @@ io.on('connection', (socket) => {
         controlBar: { position: { x: 50, y: 50 } },
         fullscreen: false,
         mousePositions: {},
-        dragState: null
+        dragState: null,
+        drawing: {
+          isActive: false,
+          canvasData: null,
+          toolSettings: {
+            color: '#000000',
+            size: 5
+          }
+        }
       }
     };
     
@@ -68,7 +76,12 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('join-session', (pairCode, callback) => {
+  socket.on('join-session', (pairCode, gridPosition, callback) => {
+    if (typeof gridPosition === 'function') {
+      callback = gridPosition;
+      gridPosition = null;
+    }
+    
     let foundSession = null;
     
     for (const [sessionId, session] of sessions) {
@@ -89,9 +102,39 @@ io.on('connection', (socket) => {
     const totalDevices = foundSession.clients.length + 1;
     const layout = calculateGridLayout(totalDevices);
     
-    const clientIndex = foundSession.clients.length;
-    const row = Math.floor(clientIndex / layout.cols);
-    const col = clientIndex % layout.cols;
+    let row, col;
+    
+    if (gridPosition) {
+      row = parseInt(gridPosition.row) || 0;
+      col = parseInt(gridPosition.col) || 0;
+      
+      const positionOccupied = foundSession.clients.some(
+        c => c.gridPosition.row === row && c.gridPosition.col === col
+      );
+      
+      if (positionOccupied) {
+        callback({
+          success: false,
+          error: `网格坐标 (${row}, ${col}) 已被占用，请选择其他位置`
+        });
+        return;
+      }
+      
+      const newLayout = calculateGridLayout(Math.max(totalDevices, row + 1, col + 1));
+      if (row >= newLayout.rows || col >= newLayout.cols) {
+        const maxRow = Math.max(...foundSession.clients.map(c => c.gridPosition.row), 0);
+        const maxCol = Math.max(...foundSession.clients.map(c => c.gridPosition.col), 0);
+        callback({
+          success: false,
+          error: `网格坐标超出范围，当前最大可用范围: (${maxRow + 1}, ${maxCol + 1})`
+        });
+        return;
+      }
+    } else {
+      const clientIndex = foundSession.clients.length;
+      row = Math.floor(clientIndex / layout.cols);
+      col = clientIndex % layout.cols;
+    }
     
     const newClient = {
       id: socket.id,
@@ -160,6 +203,16 @@ io.on('connection', (socket) => {
     }
     if (stateUpdate.dragState !== undefined) {
       session.state.dragState = stateUpdate.dragState;
+    }
+    if (stateUpdate.drawing !== undefined) {
+      if (session.state.drawing) {
+        session.state.drawing = {
+          ...session.state.drawing,
+          ...stateUpdate.drawing
+        };
+      } else {
+        session.state.drawing = stateUpdate.drawing;
+      }
     }
     
     io.to(sessionId).emit('state-updated', session.state);
@@ -246,6 +299,80 @@ io.on('connection', (socket) => {
     session.state.dragState = null;
     
     io.to(sessionId).emit('drag-ended');
+  });
+
+  socket.on('draw-start', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    const client = session.clients.find(c => c.id === socket.id);
+    if (!client) return;
+    
+    io.to(sessionId).emit('draw-started', {
+      x: data.x,
+      y: data.y,
+      gridPosition: client.gridPosition,
+      color: data.color,
+      size: data.size
+    });
+  });
+
+  socket.on('draw-move', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    const client = session.clients.find(c => c.id === socket.id);
+    if (!client) return;
+    
+    io.to(sessionId).emit('draw-moved', {
+      x: data.x,
+      y: data.y,
+      gridPosition: client.gridPosition
+    });
+  });
+
+  socket.on('draw-end', () => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    io.to(sessionId).emit('draw-ended');
+  });
+
+  socket.on('canvas-update', (data) => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    if (data.canvasData) {
+      session.state.drawing.canvasData = data.canvasData;
+    }
+    
+    io.to(sessionId).emit('canvas-updated', {
+      canvasData: data.canvasData
+    });
+  });
+
+  socket.on('clear-canvas', () => {
+    const sessionId = socketToSession.get(socket.id);
+    if (!sessionId) return;
+    
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    
+    session.state.drawing.canvasData = null;
+    
+    io.to(sessionId).emit('canvas-cleared');
   });
 
   socket.on('disconnect', () => {
