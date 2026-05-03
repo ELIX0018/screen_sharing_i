@@ -449,6 +449,8 @@
         let controlBarGlobalPosition = { x: 50, y: 50 };
         const videoWidth = 640;
         const videoHeight = 360;
+        const controlBarWidth = 400;
+        const controlBarHeight = 150;
         
         let isVideoDragging = false;
         let isControlBarDragging = false;
@@ -500,6 +502,7 @@
                         setupPanel.style.display = 'none';
                         mainContainer.classList.add('show');
                         updateControlBarPosition();
+                        updateControlBarVisibility();
                     }, 2000);
                 } else {
                     statusInfo.textContent = '创建会话失败，请重试';
@@ -550,6 +553,7 @@
             updateVideoVisibility();
             updateVideoPosition();
             updateControlBarPosition();
+            updateControlBarVisibility();
         });
         
         socket.on('state-updated', (state) => {
@@ -574,6 +578,7 @@
             if (state.controlBar && state.controlBar.position) {
                 controlBarGlobalPosition = state.controlBar.position;
                 updateControlBarPosition();
+                updateControlBarVisibility();
             }
             if (state.fullscreen !== undefined) {
                 isFullscreen = state.fullscreen;
@@ -596,6 +601,7 @@
                 controlBarGlobalPosition.x = data.x;
                 controlBarGlobalPosition.y = data.y;
                 updateControlBarPosition();
+                updateControlBarVisibility();
             }
         });
         
@@ -694,6 +700,24 @@
             controlBar.style.top = localY + 'px';
         }
         
+        function updateControlBarVisibility() {
+            const cellBounds = getMyCellBounds();
+            
+            const controlBarRight = controlBarGlobalPosition.x + controlBarWidth;
+            const controlBarBottom = controlBarGlobalPosition.y + controlBarHeight;
+            
+            const horizontalOverlap = controlBarGlobalPosition.x < cellBounds.right && 
+                                      controlBarRight > cellBounds.left;
+            const verticalOverlap = controlBarGlobalPosition.y < cellBounds.bottom && 
+                                    controlBarBottom > cellBounds.top;
+            
+            if (horizontalOverlap && verticalOverlap) {
+                controlBar.style.display = 'block';
+            } else {
+                controlBar.style.display = 'none';
+            }
+        }
+        
         function updateVideoSource(url) {
             if (url) {
                 videoPlayer.src = url;
@@ -733,8 +757,16 @@
                     fullscreenHint.classList.remove('show');
                 }, 3000);
                 
-                if (currentVideoUrl && isVideoPlaying) {
-                    fullscreenVideoPlayer.play().catch(() => {});
+                if (currentVideoUrl) {
+                    if (fullscreenVideoPlayer.src !== videoPlayer.src) {
+                        fullscreenVideoPlayer.src = currentVideoUrl;
+                        fullscreenVideoPlayer.load();
+                    }
+                    
+                    if (isVideoPlaying) {
+                        fullscreenVideoPlayer.currentTime = videoPlayer.currentTime;
+                        fullscreenVideoPlayer.play().catch(() => {});
+                    }
                 }
             } else {
                 fullscreenMode.classList.remove('active');
@@ -871,7 +903,8 @@
         }
         
         videoContainer.addEventListener('mousedown', (e) => {
-            if (e.target === videoPlayer || e.target === progressBar || e.target === playPauseBtn) {
+            if (e.target === progressBar || e.target === playPauseBtn || 
+                e.target === progressFill) {
                 return;
             }
             
@@ -940,6 +973,7 @@
             updateVideoPosition();
             updateVideoVisibility();
             updateControlBarPosition();
+            updateControlBarVisibility();
         });
     </script>
 </body>
